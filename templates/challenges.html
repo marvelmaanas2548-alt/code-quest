@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Challenges{% endblock %}
+{% block meta_desc %}Browse 21+ Python coding challenges across beginner, intermediate, and advanced levels. Pick a challenge and start coding!{% endblock %}
+{% block nav_challenges %}active{% endblock %}
+
+{% block content %}
+<div class="challenges-page">
+    <!-- Header -->
+    <div class="challenges-header">
+        <h1 class="challenges-title">Coding Challenges</h1>
+        <p class="challenges-subtitle">Pick a challenge, write your solution, and earn XP! 🏆</p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar" id="filter-bar">
+        <button class="filter-btn active" data-filter="all" id="filter-all">All</button>
+        <button class="filter-btn" data-filter="beginner" id="filter-beginner">🟢 Beginner</button>
+        <button class="filter-btn" data-filter="intermediate" id="filter-intermediate">🟡 Intermediate</button>
+        <button class="filter-btn" data-filter="advanced" id="filter-advanced">🔴 Advanced</button>
+        <span style="width: 1px; height: 24px; background: var(--border-glass); margin: 0 4px;"></span>
+        <button class="filter-btn" data-filter="basics" id="filter-basics">Basics</button>
+        <button class="filter-btn" data-filter="strings" id="filter-strings">Strings</button>
+        <button class="filter-btn" data-filter="functions" id="filter-functions">Functions</button>
+        <button class="filter-btn" data-filter="logic" id="filter-logic">Logic</button>
+        <button class="filter-btn" data-filter="loops" id="filter-loops">Loops</button>
+        <button class="filter-btn" data-filter="lists" id="filter-lists">Lists</button>
+    </div>
+
+    <!-- Challenge Grid -->
+    <div class="challenges-grid" id="challenges-grid">
+        {% for challenge in challenges %}
+        <a href="/playground/{{ challenge.id }}"
+           class="challenge-card animate-on-scroll"
+           data-id="{{ challenge.id }}"
+           data-difficulty="{{ challenge.difficulty }}"
+           data-topic="{{ challenge.topic }}"
+           id="challenge-card-{{ challenge.id }}"
+           style="animation-delay: {{ loop.index0 * 0.04 }}s">
+
+            <div class="challenge-card-header">
+                <div class="challenge-card-badges">
+                    <span class="badge badge-{{ challenge.difficulty }}">
+                        {% if challenge.difficulty == 'beginner' %}🟢{% elif challenge.difficulty == 'intermediate' %}🟡{% else %}🔴{% endif %}
+                        {{ challenge.difficulty }}
+                    </span>
+                    <span class="badge badge-topic">{{ challenge.topic }}</span>
+                </div>
+            </div>
+
+            <h3 class="challenge-card-title">{{ challenge.title }}</h3>
+            <p class="challenge-card-desc">{{ challenge.description | safe }}</p>
+
+            <div class="challenge-card-footer">
+                <span class="challenge-xp">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    {{ challenge.xp }} XP
+                </span>
+                <span class="challenge-arrow">→</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

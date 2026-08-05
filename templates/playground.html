@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}{{ challenge.title }}{% endblock %}
+{% block meta_desc %}Solve the "{{ challenge.title }}" coding challenge and earn {{ challenge.xp }} XP!{% endblock %}
+{% block nav_challenges %}active{% endblock %}
+
+{% block head %}
+<style>
+    /* Hide footer on playground */
+    .footer { display: none; }
+    .main-content { padding-top: 64px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Challenge data for JS -->
+<script type="application/json" id="challenge-data">{{ challenge_json | safe }}</script>
+
+<div class="playground" id="playground">
+    <!-- ═══ Left Panel: Challenge Info ═══ -->
+    <div class="challenge-panel" id="challenge-panel">
+        <div class="challenge-panel-header">
+            <!-- Navigation -->
+            <div class="challenge-nav">
+                {% if prev_id %}
+                <a href="/playground/{{ prev_id }}" class="challenge-nav-btn" id="prev-challenge" title="Previous Challenge">←</a>
+                {% else %}
+                <span class="challenge-nav-btn disabled">←</span>
+                {% endif %}
+
+                <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">
+                    {{ challenge.id }} / {{ total }}
+                </span>
+
+                {% if next_id %}
+                <a href="/playground/{{ next_id }}" class="challenge-nav-btn" id="next-challenge" title="Next Challenge">→</a>
+                {% else %}
+                <span class="challenge-nav-btn disabled">→</span>
+                {% endif %}
+            </div>
+
+            <h1 class="challenge-panel-title">{{ challenge.title }}</h1>
+
+            <div class="challenge-panel-meta">
+                <span class="badge badge-{{ challenge.difficulty }}">
+                    {% if challenge.difficulty == 'beginner' %}🟢{% elif challenge.difficulty == 'intermediate' %}🟡{% else %}🔴{% endif %}
+                    {{ challenge.difficulty }}
+                </span>
+                <span class="badge badge-topic">{{ challenge.topic }}</span>
+                <span class="badge badge-xp">⭐ {{ challenge.xp }} XP</span>
+            </div>
+        </div>
+
+        <div class="challenge-panel-body">
+            <div class="challenge-description">
+                {{ challenge.description | safe }}
+            </div>
+
+            {% if challenge.test_code %}
+            <div style="margin-bottom: var(--space-lg);">
+                <p style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-sm);">
+                    📋 Test Cases
+                </p>
+                <div style="
+                    background: rgba(0, 0, 0, 0.3);
+                    border: 1px solid var(--border-glass);
+                    border-radius: var(--radius-md);
+                    padding: var(--space-md);
+                    font-family: var(--font-code);
+                    font-size: 0.8rem;
+                    line-height: 1.7;
+                    color: var(--text-secondary);
+                    white-space: pre-wrap;
+                ">{{ challenge.test_code }}</div>
+            </div>
+
+            <div style="margin-bottom: var(--space-lg);">
+                <p style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-sm);">
+                    ✅ Expected Output
+                </p>
+                <div style="
+                    background: rgba(0, 0, 0, 0.3);
+                    border: 1px solid var(--border-glass);
+                    border-radius: var(--radius-md);
+                    padding: var(--space-md);
+                    font-family: var(--font-code);
+                    font-size: 0.8rem;
+                    line-height: 1.7;
+                    color: var(--accent-green);
+                    white-space: pre-wrap;
+                ">{{ challenge.expected_output }}</div>
+            </div>
+            {% else %}
+            <div style="margin-bottom: var(--space-lg);">
+                <p style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-sm);">
+                    ✅ Expected Output
+                </p>
+                <div style="
+                    background: rgba(0, 0, 0, 0.3);
+                    border: 1px solid var(--border-glass);
+                    border-radius: var(--radius-md);
+                    padding: var(--space-md);
+                    font-family: var(--font-code);
+                    font-size: 0.8rem;
+                    line-height: 1.7;
+                    color: var(--accent-green);
+                    white-space: pre-wrap;
+                ">{{ challenge.expected_output }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Hints -->
+            {% if challenge.hints %}
+            <div class="hints-section">
+                <button class="hints-toggle" id="hints-toggle">
+                    <span class="arrow">▶</span>
+                    💡 Show Hints ({{ challenge.hints | length }})
+                </button>
+                <ul class="hints-list" id="hints-list">
+                    {% for hint in challenge.hints %}
+                    <li>{{ hint | safe }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ═══ Right Panel: Code Editor ═══ -->
+    <div class="editor-panel" id="editor-panel">
+        <!-- Toolbar -->
+        <div class="editor-toolbar">
+            <div class="editor-toolbar-left">
+                <div class="editor-label">
+                    <span class="dot"></span>
+                    solution.py
+                </div>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">
+                    Ctrl+Enter to run
+                </span>
+            </div>
+            <div class="editor-toolbar-right">
+                <button class="btn-reset" id="btn-reset" onclick="resetCode()" title="Reset to starter code">
+                    ↺ Reset
+                </button>
+                <button class="btn-run" id="btn-run" onclick="runCode()">
+                    <span class="spinner"></span>
+                    <span class="play-icon">▶</span>
+                    Run Code
+                </button>
+            </div>
+        </div>
+
+        <!-- Editor -->
+        <div class="editor-container" id="editor-wrapper">
+            <textarea id="code-editor">{{ challenge.starter_code }}</textarea>
+        </div>
+
+        <!-- Output -->
+        <div class="output-panel" id="output-panel">
+            <div class="output-header">
+                <span class="output-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    Output
+                </span>
+                <span class="output-status" id="output-status"></span>
+            </div>
+            <div class="output-body" id="output-body">
+                <span class="output-info">Click "Run Code" or press Ctrl+Enter to execute your solution.</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set next challenge link in the success modal
+    document.addEventListener('DOMContentLoaded', function() {
+        const nextBtn = document.getElementById('modal-next');
+        {% if next_id %}
+        nextBtn.href = '/playground/{{ next_id }}';
+        {% else %}
+        nextBtn.href = '/challenges';
+        nextBtn.textContent = '🏠 All Challenges';
+        {% endif %}
+    });
+</script>
+{% endblock %}
